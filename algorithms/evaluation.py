@@ -42,4 +42,40 @@ def evaluation_function(state: GameState) -> float:
     - A good evaluation function balances delivery progress with hunter avoidance.
     """
     # TODO: Implement your code here
-    return 0.0
+  
+    if state.is_win():
+        return 999999.0
+    if state.is_lose():
+        return -999999.0
+
+    drone_pos = state.get_drone_position()
+    score = state.get_score()
+    deliveries = state.get_pending_deliveries()
+  #Cálculo de la distancia Manhattan a la entrega más cercana para incentivar el progreso hacia las entregas, con un bonus que disminuye a medida que la distancia aumenta.
+    min_delivery_dist = float('inf')
+    for delivery_pos in deliveries:
+        dist = abs(drone_pos[0] - delivery_pos[0]) + abs(drone_pos[1] - delivery_pos[1])
+        if dist < min_delivery_dist:
+            min_delivery_dist = dist
+    
+    delivery_bonus = 0.0
+    if min_delivery_dist > 0 and min_delivery_dist != float('inf'):
+        delivery_bonus = 10.0 / min_delivery_dist
+
+    hunter_penalty = 0.0
+    num_agents = state.get_num_agents()
+    for i in range(1, num_agents):
+        hunter_pos = state.get_hunter_position(i)
+        dist = abs(drone_pos[0] - hunter_pos[0]) + abs(drone_pos[1] - hunter_pos[1])
+        if dist <= 2:
+            hunter_penalty -= 500.0
+        elif dist <= 4:
+            hunter_penalty -= (20.0 / dist)
+   
+    return score + delivery_bonus + hunter_penalty
+    # La heurística evalúa la mayoría de estados posibles sumando el puntaje base del juego, un puntaje asignado de forma inversamente proporcional a la distancia Manhattan de la entrega más cercana y una penalización fuertemente negativa si hay cazadores a una distancia corta (para garantizar la supervivencia).
+    # Esta evaluación afecta el desempeño de Minimax y Alpha-Beta Pruning de manera drástica: al ofrecer un cálculo teniendo en cuenta estados durante el juego, en lugar de solo evaluar al final del juego, 
+    # permite que las comparaciones entre valores en los nodos padre sean precisas en profundidades limitadas. En Alpha-Beta Pruning, esta diferenciación rápida de estados extremadamente malos (cazadores cerca) o buenos (entregas cerca) permite actualizar fuertemente los límites de alpha y beta desde las primeras ramas exploradas, 
+    # desencadenando podas masivas en el resto del árbol de decisiones y reduciendo radicalmente el tiempo de ejecución del programa. 
+    
+  
