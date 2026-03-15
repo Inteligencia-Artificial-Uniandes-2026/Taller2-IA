@@ -248,5 +248,59 @@ class ExpectimaxAgent(MultiAgentSearchAgent):
         - Do NOT prune in expectimax (unlike alpha-beta).
         - self.prob is set via the constructor argument prob.
         """
-        # TODO: Implement your code here
-        return None
+        action, value = self.expectimax(state, self.depth, agent_index=0)
+        return action
+
+
+    def expectimax(self, state, depth, agent_index):
+
+        if depth == 0 or state.is_win() or state.is_lose():
+            return None, self.evaluation_function(state)
+
+        num_agents = state.get_num_agents()
+        next_agent = agent_index + 1
+        next_depth = depth
+
+        if next_agent >= num_agents:
+            next_agent = 0
+            next_depth = depth - 1
+
+
+        if agent_index == 0:
+
+            best_value = float("-inf")
+            best_action = None
+
+            for action in state.get_legal_actions(agent_index):
+
+                successor = state.generate_successor(agent_index, action)
+
+                _, value = self.expectimax(successor, next_depth, next_agent)
+
+                if value > best_value:
+                    best_value = value
+                    best_action = action
+
+            return best_action, best_value
+
+
+        else:
+
+            values = []
+
+            for action in state.get_legal_actions(agent_index):
+
+                successor = state.generate_successor(agent_index, action)
+
+                _, value = self.expectimax(successor, next_depth, next_agent)
+
+                values.append(value)
+
+            p = self.prob
+
+            greedy_value = min(values)
+            random_value = sum(values) / len(values)
+
+            expected_value = (1 - p) * greedy_value + p * random_value
+
+            return None, expected_value
