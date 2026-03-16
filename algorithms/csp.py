@@ -156,24 +156,25 @@ def ac3(csp: DroneAssignmentCSP) -> bool:
   
   return True
     
-def revise (csp: DroneAssignmentCSP, xi: str, xj: str) -> bool:
-  revisado = False
-  nuevo_dominio = []
-  
-  for x in csp.domains[xi]:
-    soportado = False
-    for y in csp.domains[xj]:
-      if csp.is_consistent(xi, x, {xj: y}) and csp.is_consistent(xj, y, {xi: x}):
-        soportado = True
-        break
-    if soportado:
-      nuevo_dominio.append(x)
-    else:
-      revisado = True
-    
+def revise(csp: DroneAssignmentCSP, xi: str, xj: str) -> bool:
+    revisado = False
+    nuevo_dominio = []
+
+    for x in csp.domains[xi]:
+        soportado = False
+
+        for y in csp.domains[xj]:
+            if csp.is_consistent(xi, x, {xj: y}) and csp.is_consistent(xj, y, {xi: x}):
+                soportado = True
+                break
+
+        if soportado:
+            nuevo_dominio.append(x)
+        else:
+            revisado = True
+
     csp.domains[xi] = nuevo_dominio
     return revisado
-  
 
 def backtracking_mrv_lcv(csp: DroneAssignmentCSP) -> dict[str, str] | None:
     """
