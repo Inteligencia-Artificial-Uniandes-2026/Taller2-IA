@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import random
+from turtle import position
 from typing import TYPE_CHECKING
 from abc import ABC, abstractmethod
 
@@ -66,8 +67,74 @@ class MinimaxAgent(MultiAgentSearchAgent):
         - Return the ACTION (not the value) that maximizes the minimax value for the drone.
         """
         # TODO: Implement your code here
-        return None
+        best_action, best_value = self.minimax(state, self.depth, agent_index=0)
+        return best_action
 
+    def minimax(self, state, depth, agent_index):
+       
+        if depth == 0 or state.is_win() or state.is_lose():
+            return None, self.evaluation_function(state)
+        
+        
+        num_agents = state.get_num_agents()
+        next_agent = agent_index + 1
+        next_depth = depth
+        
+        if next_agent >= num_agents:
+            next_agent = 0
+            next_depth = depth - 1
+
+        
+        if agent_index == 0:
+            best_value = float('-inf')
+            best_action = None
+            for action in state.get_legal_actions(agent_index):
+                successor = state.generate_successor(agent_index, action)
+                _, value = self.minimax(successor, next_depth, next_agent)
+                
+                if value > best_value:
+                    best_value = value
+                    best_action = action
+            return best_action, best_value
+
+
+        else:
+            best_value = float('inf')
+            best_action = None
+            for action in state.get_legal_actions(agent_index):
+                successor = state.generate_successor(agent_index, action)
+                _, value = self.minimax(successor, next_depth, next_agent)
+                
+                if value < best_value:
+                    best_value = value
+                    best_action = action
+            return best_action, best_value
+
+## IMPLEMENTACIÓN BÁSICA DE MINIMAX:
+##     Prompt Usado: Tengo esta implementación básica de minimax, pero no funciona para el contexto del proyecto en el que estoy trabajando. 
+#       ¿Podrías revisar mi código y mejorarlo para que funcione? Aquí está el código:
+##    def minimax(self, state, depth, maximizing_player):       
+##        if self.depth==0 or state.is_win() or state.is_lose():
+##          return position          
+##        if maximizing_player:
+##           best_value = float('-inf')
+##            best_action = None
+##            for action in state.get_legal_actions(self.index):
+##                successor = state.generate_successor(self.index, action)
+##                value = self.minimax(successor, depth - 1, False)
+##                if value > best_value:
+##                    best_value = value
+##                    best_action = action
+##            return best_value
+##        else:
+##           best_value = float('inf')
+##            for action in state.get_legal_actions(self.index):
+##               value = self.minimax(successor, depth - 1, True)
+##               if value < best_value:
+##                    best_value = value
+##            return best_value
+             
+       
 
 class AlphaBetaAgent(MultiAgentSearchAgent):
     """
@@ -90,8 +157,66 @@ class AlphaBetaAgent(MultiAgentSearchAgent):
         - Update beta at MIN nodes: beta = min(beta, value).
         - Pass alpha and beta through the recursive calls.
         """
-        # TODO: Implement your code here (BONUS)
-        return None
+        best_action, best_value = self.alphabeta(state, self.depth, agent_index=0, alpha=float('-inf'), beta=float('inf'))
+        return best_action
+
+    def alphabeta(self, state, depth, agent_index, alpha, beta):
+        
+        if depth == 0 or state.is_win() or state.is_lose():
+            return None, self.evaluation_function(state)
+        
+        
+        num_agents = state.get_num_agents()
+        next_agent = agent_index + 1
+        next_depth = depth
+        
+        if next_agent >= num_agents:
+            next_agent = 0
+            next_depth = depth - 1
+
+        
+        if agent_index == 0:
+            best_value = float('-inf')
+            best_action = None
+            for action in state.get_legal_actions(agent_index):
+                successor = state.generate_successor(agent_index, action)
+                
+                _, value = self.alphabeta(successor, next_depth, next_agent, alpha, beta)
+                
+                if value > best_value:
+                    best_value = value
+                    best_action = action
+                
+                
+                if best_value > beta:
+                    return best_action, best_value
+                
+                alpha = max(alpha, best_value)
+                
+
+            return best_action, best_value
+
+        else:
+            best_value = float('inf')
+            best_action = None
+            for action in state.get_legal_actions(agent_index):
+                successor = state.generate_successor(agent_index, action)
+                
+                _, value = self.alphabeta(successor, next_depth, next_agent, alpha, beta)
+                
+                if value < best_value:
+                    best_value = value
+                    best_action = action
+                
+                
+                if best_value < alpha:
+                    return best_action, best_value
+                
+                
+                beta = min(beta, best_value)
+                
+
+            return best_action, best_value
 
 
 class ExpectimaxAgent(MultiAgentSearchAgent):
@@ -123,5 +248,59 @@ class ExpectimaxAgent(MultiAgentSearchAgent):
         - Do NOT prune in expectimax (unlike alpha-beta).
         - self.prob is set via the constructor argument prob.
         """
-        # TODO: Implement your code here
-        return None
+        action, value = self.expectimax(state, self.depth, agent_index=0)
+        return action
+
+
+    def expectimax(self, state, depth, agent_index):
+
+        if depth == 0 or state.is_win() or state.is_lose():
+            return None, self.evaluation_function(state)
+
+        num_agents = state.get_num_agents()
+        next_agent = agent_index + 1
+        next_depth = depth
+
+        if next_agent >= num_agents:
+            next_agent = 0
+            next_depth = depth - 1
+
+
+        if agent_index == 0:
+
+            best_value = float("-inf")
+            best_action = None
+
+            for action in state.get_legal_actions(agent_index):
+
+                successor = state.generate_successor(agent_index, action)
+
+                _, value = self.expectimax(successor, next_depth, next_agent)
+
+                if value > best_value:
+                    best_value = value
+                    best_action = action
+
+            return best_action, best_value
+
+
+        else:
+
+            values = []
+
+            for action in state.get_legal_actions(agent_index):
+
+                successor = state.generate_successor(agent_index, action)
+
+                _, value = self.expectimax(successor, next_depth, next_agent)
+
+                values.append(value)
+
+            p = self.prob
+
+            greedy_value = min(values)
+            random_value = sum(values) / len(values)
+
+            expected_value = (1 - p) * greedy_value + p * random_value
+
+            return None, expected_value
