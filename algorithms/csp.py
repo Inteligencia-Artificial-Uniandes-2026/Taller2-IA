@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections import deque
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -25,9 +26,22 @@ def backtracking_search(csp: DroneAssignmentCSP) -> dict[str, str] | None:
     Artificial Intelligence: A Modern Approach (4th Edition) by Russell and Norvig, Chapter 5: Constraint Satisfaction Problems
     """
     # TODO: Implement your code here
-    return None
+    return backtrack(csp, {})
+    
 
-
+def backtrack(csp: DroneAssignmentCSP, assignment: dict[str, str]) -> dict[str, str] | None:
+  if csp.is_complete(assignment):
+    return assignment
+  var = csp.get_unassigned_variables(assignment)[0]
+  for value in csp.domains[var]:
+    if csp.is_consistent(var, value, assignment):
+      csp.assign(var, value, assignment)
+      result = backtrack(csp, assignment)
+      if result is not None:
+        return result
+      csp.unassign(var, assignment)
+  return None
+      
 def backtracking_fc(csp: DroneAssignmentCSP) -> dict[str, str] | None:
     """
     Backtracking search with Forward Checking.
@@ -41,7 +55,42 @@ def backtracking_fc(csp: DroneAssignmentCSP) -> dict[str, str] | None:
     - Forward checking reduces the search space by detecting failures earlier than basic backtracking.
     """
     # TODO: Implement your code here
-    return None
+    domain_save = csp.domains.copy()
+    result = backtrack_fc(csp, {})
+    csp.domains = domain_save
+    return result
+  
+def backtrack_fc(csp: DroneAssignmentCSP, assignment: dict[str, str]) -> dict[str, str] | None:
+  if csp.is_complete(assignment):
+    return assignment
+  var = csp.get_unassigned_variables(assignment)[0]
+  for value in csp.domains[var]:
+    if csp.is_consistent(var, value, assignment):
+      csp.assign(var, value, assignment)
+      
+      neighbors = csp.get_neighbors(var)
+      domain_backup = {}
+      for neighbor in neighbors:
+        domain_backup[neighbor] = csp.domains[neighbor].copy()
+        if neighbor not in assignment:
+          nuevo_dominio = []
+          for val in csp.domains[neighbor]:
+            if csp.is_consistent(neighbor, val, assignment):
+              nuevo_dominio.append(val)
+          csp.domains[neighbor] = nuevo_dominio
+          if not csp.domains[neighbor]: 
+            break
+      else:  
+        result = backtrack_fc(csp, assignment)
+        if result is not None:
+          return result
+      
+      for neighbor in neighbors:
+        csp.domains[neighbor] = domain_backup[neighbor]
+      csp.unassign(var, assignment)
+  return None
+    
+    
 
 
 def backtracking_ac3(csp: DroneAssignmentCSP) -> dict[str, str] | None:
@@ -60,9 +109,71 @@ def backtracking_ac3(csp: DroneAssignmentCSP) -> dict[str, str] | None:
       - an ac3 function that manages the queue of arcs to check and calls revise.
       - a backtrack function that integrates AC-3 into the search process.
     """
-    # TODO: Implement your code here
-    return None
+    dominios = {}
+    
+    for var in csp.domains:
+      dominios[var] = csp.domains[var].copy()
+    
+    if not ac3(csp):
+      csp.domains = dominios
+      return None
 
+    result = backtrack_ac3(csp, {})
+    
+    csp.domains = dominios
+    return result
+  
+def backtrack_ac3(csp: DroneAssignmentCSP, assignment: dict[str, str]) -> dict[str, str] | None:
+  if csp.is_complete(assignment):
+    return assignment
+  var = csp.get_unassigned_variables(assignment)[0]
+  for value in csp.domains[var]:
+    if csp.is_consistent(var, value, assignment):
+      csp.assign(var, value, assignment)
+      if ac3(csp):
+        result = backtrack_ac3(csp, assignment)
+        if result is not None:
+          return result
+      csp.unassign(var, assignment)
+  return None
+
+def ac3(csp: DroneAssignmentCSP) -> bool:
+  queue = deque()
+  
+  for xi in csp.domains:
+    for xj in csp.get_neighbors(xi):
+      queue.append((xi,xj))
+  
+  while queue: 
+    xi, xj = queue.popleft()
+    
+    if revise(csp, xi, xj):
+      if len(csp.domains[xi]) == 0:
+        return False
+      for xk in csp.get_neighbors(xi):
+        if xk != xj:
+          queue.append((xk, xi))
+  
+  return True
+    
+def revise (csp: DroneAssignmentCSP, xi: str, xj: str) -> bool:
+  revisado = False
+  nuevo_dominio = []
+  
+  for x in csp.domains[xi]:
+    soportado = False
+    for y in csp.domains[xj]:
+      if csp.is_consistent(xi, x, {xj: y}) and csp.is_consistent(xj, y, {xi: x}):
+        soportado = True
+        break
+    if soportado:
+      nuevo_dominio.append(x)
+    else:
+      revisado = True
+    
+    csp.domains[xi] = nuevo_dominio
+    return revisado
+  
 
 def backtracking_mrv_lcv(csp: DroneAssignmentCSP) -> dict[str, str] | None:
     """
